@@ -1,5 +1,14 @@
 # Changes
 
+## 2.0.1
+- Fix: tiles no longer break without a blade touching them. Level mode now damages a tile only when a blade overlaps it (outgoing or returning).
+  - Removed the neighbour damage loop on an outgoing hit (`CHAIN xN`, its sound, `bestChain` update and the "Tiles bounce blades!" hint).
+  - `seedMarks()` does nothing in level mode below level 3; marks come only from `plantMark()` on a real blade contact.
+  - Explosive tiles are plain tiles in levels 1-2 (no spawn, no blast); from level 3 they behave as before. Endless/daily unchanged.
+  - First run: the finale chain that blasted the whole board is gone. The lesson board is rebuilt (9 tiles): the first blade clips the hp-3 front tile (it survives and is marked), breaks the tile next to it, and the blade that spawns recalls the marked tile. One RECALL, then control returns to the player.
+- Debug: open with `#debug` to log `NON-CONTACT DAMAGE <tile id>` (console.error) when `hitPrism` runs without a blade overlapping the tile or a whitelisted special.
+- No changes to audio, portal builds, daily challenge or the `echoblade-*` save keys.
+
 ## 2.0.0
 - First run: opens straight into level 1 with one guided throw that ends in a recall chain ("Tap to throw").
 - Daily challenge is part of the main menu (the floating button is gone).
