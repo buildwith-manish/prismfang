@@ -51,7 +51,7 @@
     const taught = () => store.get('pf-taught') || (store.get('echoblade-levels') || []).length > 0;
     const due = (mode) => mode === 'level' && e.level === 1 && !taught();
     e.lessonDue = due;
-    let on = false, thrown = false, finale = 0, prompt;
+    let on = false, thrown = false, finale = 0, last = null, prompt;
     const show = (text, big) => {
       prompt ||= el('div', 'position:fixed;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 22px system-ui;color:#fff;text-align:center;width:max-content;max-width:86vw;text-shadow:0 2px 10px #000,0 0 4px #000', document.body);
       prompt.textContent = text; prompt.style.display = text ? 'block' : 'none';
@@ -70,7 +70,7 @@
     e.startRun = function (mode) {
       stop(); // clear any earlier lesson
       const teach = due(mode);
-      on = window.__pfLesson = teach; thrown = false; finale = 0;
+      on = window.__pfLesson = teach; thrown = false; finale = 0; last = null;
       start.call(this, mode);
       if (!teach) return;
       const tile = (x, y, hp) => ({ id: this.idc++, x, y, ty: y, hp, max: hp, flash: 0, kind: 'normal', hitThisRound: false, untouched: 0 });
@@ -88,7 +88,7 @@
       const first = on && !finale && p.marked && p.hp > 0;
       detonate.call(this, p);
       if (!first) return;
-      finale = 0.18;
+      finale = 0.18; last = { x: p.x, y: p.y };
       this.victoryPulse = 0.9; this.shake = 0.6; this.flashW = 0.35;
       store.set('pf-taught', 1);
       show('RECALL! Returning blades blow up marked prisms', true);
@@ -97,16 +97,22 @@
       if (on && !thrown) this.px = this.target = 240;
       update.call(this, dt);
       if (!on) return;
-      if (finale > 0 && (finale -= dt) <= 0) { // chain the rest of the board, one blast at a time
-        const p = this.prisms[0];
+      if (finale > 0 && (finale -= dt) <= 0) { // chain the rest of the board: one bolt at a time, damage only on contact
+        const live = this.prisms.filter((t) => t.hp > 0), from = last || live[0];
+        const p = from && live.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
         if (p) {
-          this.rings.push({ x: p.x, y: p.y, life: 0.45, max: 0.45, r: 80, color: '255,214,100' });
-          this.burst(p.x, p.y, '#c79bff', 14, 240, 3);
-          this.boomSnd(1.2);
-          this.hitPrism(p, p.x, p.y, p.hp);
-          this.prisms = this.prisms.filter((t) => t.hp > 0);
-          this.shake = Math.max(this.shake, 0.3);
-          finale = 0.11;
+          finale = 1e9; // hold until this bolt lands (or expires)
+          this.chainBolt(from.x, from.y, p, p.hp, null, (hit, t, x, y) => {
+            if (hit) {
+              this.rings.push({ x, y, life: 0.45, max: 0.45, r: 80, color: '255,214,100' });
+              this.burst(x, y, '#c79bff', 14, 240, 3);
+              this.boomSnd(1.2);
+              this.prisms = this.prisms.filter((q) => q.hp > 0);
+              this.shake = Math.max(this.shake, 0.3);
+              last = { x, y };
+            }
+            finale = 0.11;
+          });
         }
       }
       // end the lesson once the next throw is ready

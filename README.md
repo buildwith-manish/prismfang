@@ -1,6 +1,21 @@
 # Prismfang
 
-Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.9); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.0.1); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+
+## What changed in v2.0.1
+
+Tiles now lose HP only when a blade physically overlaps them. The chain reaction is still a feature (it starts by itself, same `CHAIN xN` text, sounds, particles, score and combo), but it is carried by short-lived **chain bolts** instead of instant distance damage.
+
+| Area | Change |
+|---|---|
+| Chain hit (level mode) | Hitting a tile no longer damages neighbours within 70 px. It fires one bolt (700 px/s, max 0.5 s) at each, and a neighbour loses HP only when its bolt lands. `CHAIN xN`, the chain tone and `bestChain` update when the bolts land. |
+| Explosive tile | Instead of damaging same-row tiles within 150 px at once, it fires one bolt per tile (2 damage on contact). |
+| Bolts | Not player blades: they cannot be caught, never count toward hand, lives or `endCycle`, spawn no child blades and plant no marks. A bolt is removed after one landing or when it expires. Mirror, armored and sealed tiles do not react to bolts (sealed tiles are never targeted); a non-vulnerable devourer swallows the bolt. |
+| Recall | Unchanged: a marked tile detonates only when a returning blade overlaps it. |
+| Lesson | The first-run finale chain now runs through the same bolts. |
+| Debug | With `#debug` in the URL, `hitPrism` logs `NON-CONTACT DAMAGE <id>` if a tile loses HP with no blade or bolt overlap that frame (the Shockwave perk is whitelisted). |
+
+The Shockwave perk (every Nth round) is unchanged.
 
 ## What changed in v1.7
 

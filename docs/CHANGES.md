@@ -1,5 +1,15 @@
 # Changes
 
+## 2.0.1
+- Tiles lose HP only when a blade (or chain bolt) overlaps them. Nothing damages a tile at a distance any more.
+- Chain reaction kept as a feature, now physical: a hit tile fires a chain bolt (700 px/s, lives at most 0.5 s) at each live, unsealed tile within 70 px; the neighbour takes 1 damage when its bolt lands. `CHAIN xN` (N = 1 + bolts that landed), the chain tone and `bestChain` update when the bolts land, with the text at the last tile hit.
+- Explosive tiles fire one bolt per same-row tile within 150 px (2 damage on contact) instead of damaging them at once.
+- Bolts are not player blades: not catchable, not in the hand count, lives or `endCycle`, no child blades, no marks. One bolt hits one tile once and is then removed. Bolts ignore mirror, armored and sealed reactions; a non-vulnerable devourer swallows a bolt. `endCycle` waits for bolts in flight. `seedMarks` skips a tile that an in-flight bolt will kill.
+- First-run lesson finale runs through the same bolts (no direct `hitPrism` calls).
+- Recall unchanged: `detonate` only runs when a returning blade overlaps the marked tile.
+- Shockwave perk unchanged.
+- Debug (`#debug` in the URL): `hitPrism` logs `NON-CONTACT DAMAGE <id>` when a tile loses HP without a blade or bolt overlap that frame (perk blast whitelisted).
+
 ## 2.0.0
 - First run: opens straight into level 1 with one guided throw that ends in a recall chain ("Tap to throw").
 - Daily challenge is part of the main menu (the floating button is gone).
