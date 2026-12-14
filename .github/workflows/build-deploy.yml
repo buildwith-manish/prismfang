@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL || 'https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle1of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle2of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle3of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle4of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle5of5.zip' }}
+      SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL || 'https://drive.usercontent.google.com/download?id=1ndDWhCoq0NgkrJH6ku5MSA65zinEby9r&export=download&confirm=t https://drive.usercontent.google.com/download?id=1s9GAn7KBS4jr4NlF_ggTYDrXySCg6HXS&export=download&confirm=t https://drive.usercontent.google.com/download?id=16PX5T28pQaEs6S8j-m6ArR16JwQCQNNB&export=download&confirm=t https://drive.usercontent.google.com/download?id=1HqMHc0o9Uxv5SmR3KQzx2nHIyrn3sW6M&export=download&confirm=t https://drive.usercontent.google.com/download?id=1XL8zDflfC86Asd4D7G1T5N1DJ6hNLQVc&export=download&confirm=t' }}
     steps:
       - uses: actions/checkout@v4
 

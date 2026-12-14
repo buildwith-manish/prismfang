@@ -63,6 +63,8 @@ def main():
     owner = {i: z for z in zips for i in z.infolist()}   # which archive holds each entry
     entries = [i for i in owner if i.filename.lower().endswith(AUDIO_EXT) and 0 < i.file_size <= MAX_SRC_BYTES]
     print(f"{len(entries)} usable audio files in archive")
+    for e in entries:
+        print(f"LIST|{e.filename}|{e.file_size // 1024}")
     manifest, report = {}, ["# Sonniss candidates\n", "Pin favourites under `explicit` in `audio/picks.json`.\n"]
     work = tempfile.mkdtemp()
     for name, spec in cfg["sfx"].items():
