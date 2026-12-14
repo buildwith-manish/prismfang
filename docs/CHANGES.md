@@ -8,3 +8,4 @@
 
 ## 1.6.8
 - Bonus tile releases a real blade; spiral clink + boom; combo escalation; finisher slow-mo on the last wave.
+- Fixed: recorded SFX never loaded (field name clash with the renderer). Workflow now defaults to the official GDC 2026 parts.

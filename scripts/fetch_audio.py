@@ -23,17 +23,23 @@ def score(path, keywords):
             s += 10 - i          # earlier keywords weigh more
     return s
 
-def open_zip(url, local):
-    if local:
-        return zipfile.ZipFile(local), None
-    try:
-        from remotezip import RemoteZip
-        return RemoteZip(url), None
-    except Exception as e:                      # no Range support / not reachable
-        warn(f"Range read failed ({e}); falling back to full download")
+def open_zips(urls, locals_):
+    """Return ([ZipFile], [temp paths]). Range reads only; a full download is a last resort for ONE part."""
+    if locals_:
+        return [zipfile.ZipFile(p) for p in locals_], []
+    zips = []
+    for url in urls:
+        try:
+            from remotezip import RemoteZip
+            zips.append(RemoteZip(url))
+        except Exception as e:                  # no Range support / not reachable
+            warn(f"Range read failed for {url} ({e})")
+    if zips or not urls:
+        return zips, []
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip"); tmp.close()
-    subprocess.run(["curl", "-L", "--fail", "--retry", "3", "-o", tmp.name, url], check=True)
-    return zipfile.ZipFile(tmp.name), tmp.name
+    warn("Falling back to a full download of the first part only")
+    subprocess.run(["curl", "-L", "--fail", "--retry", "3", "-o", tmp.name, urls[0]], check=True)
+    return [zipfile.ZipFile(tmp.name)], [tmp.name]
 
 def convert(src, dst, max_s):
     fade = max(0.05, min(0.25, max_s * 0.3))
@@ -44,17 +50,18 @@ def convert(src, dst, max_s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=os.environ.get("SONNISS_ZIP_URL", ""))
-    ap.add_argument("--local-zip", default="")
+    ap.add_argument("--local-zip", nargs="*", default=[])
     ap.add_argument("--picks", default="audio/picks.json")
     ap.add_argument("--out", default="dist")
     a = ap.parse_args()
-    if not a.url and not a.local_zip:
+    if not a.url.strip() and not a.local_zip:
         warn("SONNISS_ZIP_URL not set - building without recorded SFX layers (game uses built-in sounds).")
         return 0
     cfg = json.load(open(a.picks))
     outdir = os.path.join(a.out, "audio"); os.makedirs(outdir, exist_ok=True)
-    zf, tmpzip = open_zip(a.url, a.local_zip)
-    entries = [i for i in zf.infolist() if i.filename.lower().endswith(AUDIO_EXT) and 0 < i.file_size <= MAX_SRC_BYTES]
+    zips, temps = open_zips(a.url.split(), a.local_zip)
+    owner = {i: z for z in zips for i in z.infolist()}   # which archive holds each entry
+    entries = [i for i in owner if i.filename.lower().endswith(AUDIO_EXT) and 0 < i.file_size <= MAX_SRC_BYTES]
     print(f"{len(entries)} usable audio files in archive")
     manifest, report = {}, ["# Sonniss candidates\n", "Pin favourites under `explicit` in `audio/picks.json`.\n"]
     work = tempfile.mkdtemp()
@@ -65,12 +72,12 @@ def main():
         report.append(f"\n## {name}\n")
         for e in ranked[:8]:
             report.append(f"- `{e.filename}` ({e.file_size/1024:.0f} KB)")
-        chosen = [zf.getinfo(p) for p in pinned] if pinned else ranked[:spec["count"]]
+        chosen = [e for p in pinned for e in entries if e.filename == p] if pinned else ranked[:spec["count"]]
         if not chosen:
             warn(f"no match for '{name}' - keeping built-in sound"); continue
         for n, e in enumerate(chosen):
             try:
-                src = zf.extract(e, work)
+                src = owner[e].extract(e, work)
                 dst_name = f"{name}_{n}.wav"
                 convert(src, os.path.join(outdir, dst_name), spec["max_seconds"])
                 manifest.setdefault(name, []).append(dst_name)
@@ -80,7 +87,7 @@ def main():
     json.dump(manifest, open(os.path.join(outdir, "manifest.json"), "w"), indent=1)
     open(os.path.join(a.out, "candidates.md"), "w").write("\n".join(report))
     shutil.rmtree(work, ignore_errors=True)
-    if tmpzip: os.remove(tmpzip)
+    for t in temps: os.remove(t)
     print("manifest:", json.dumps(manifest))
     return 0
 

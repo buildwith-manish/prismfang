@@ -16,13 +16,11 @@ Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.7)
 
 Audio is never committed. The workflow reads **only the needed files** out of a remote zip using HTTP range requests (`remotezip`), trims/normalises them with ffmpeg, and publishes them next to `index.html`. With no audio the game uses its built-in synthesised sounds.
 
-1. Get a direct `.zip` link for a Sonniss GDC bundle from <https://gdc.sonniss.com/> (links change yearly, so it is not hard-coded).
-2. Add it as a repo variable `SONNISS_ZIP_URL` (Settings → Secrets and variables → Actions → Variables) or paste it into **Run workflow**.
-3. Run the workflow. Download the `sonniss-candidates` artifact to see which files matched each sound, then pin favourites under `explicit` in `audio/picks.json`.
+The workflow defaults to the five official [GDC 2026 bundle](https://gdc.sonniss.com/) parts. To use others, set the repo variable `SONNISS_ZIP_URL` (space-separated) or fill the field in **Run workflow**. Download the `sonniss-candidates` artifact to see which files matched each sound, then pin favourites under `explicit` in `audio/picks.json`.
 
-If the host does not support range requests the script falls back to downloading the whole zip on the runner (7 GB+ bundles fit on a standard runner).
+If the host does not support range requests the script falls back to downloading one part in full.
 
-Read the Sonniss license for the bundle you download; check its current terms before shipping.
+[License](https://sonniss.com/gdc-bundle-license/): use inside a game is allowed; redistributing the sounds as files or a pack is not.
 
 ## Layout
 

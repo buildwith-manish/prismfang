@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       sonniss_zip_url:
-        description: "Direct .zip URL of a Sonniss GDC bundle (optional; overrides the SONNISS_ZIP_URL repo variable)"
+        description: "Direct .zip URL of a Sonniss GDC bundle (optional; default is the official GDC 2026 parts)"
         required: false
         default: ""
 
@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL }}
+      SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL || 'https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle1of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle2of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle3of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle4of5.zip https://downloads.sonniss.com/Sonniss.com-GDC2026-GameAudioBundle5of5.zip' }}
     steps:
       - uses: actions/checkout@v4
 
