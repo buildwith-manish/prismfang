@@ -1,5 +1,10 @@
 # Changes
 
+## 1.9.0
+- 24 sounds, each pinned to a chosen Sonniss file (was keyword matching); SFX limiter.
+- Optional looping music from `music/theme.*`.
+- Poki and generic portal builds. APK workflow and Capacitor project removed.
+
 ## 1.8.0
 - Daily challenge button (the daily mode had no menu entry).
 - Score challenge links, "your best run" ghost, best-throw video clip (no sound) to share or save.

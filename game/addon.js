@@ -3,6 +3,7 @@
 (() => {
   const q = new URLSearchParams(location.search);
   const PLAYTEST = q.get('playtest') === '1';
+  const PORTAL = window.PF_PORTAL; // 'poki' or 'web', set only in portal builds
   const PUBLIC_URL = 'https://payranked.me/prismfang/';
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -18,7 +19,7 @@
     return true;
   } });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !haptics)
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !haptics && !PORTAL)
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
   let pf;
@@ -26,6 +27,7 @@
 
   /* ---- boss rule built on the signature move ---- */
   function hook(e) {
+    if (PORTAL === 'poki') poki(e);
     const detonate = e.detonate;
     e.detonate = function (p) {
       const live = p.marked && p.hp > 0;
@@ -39,6 +41,27 @@
       boss.flash = 1;
       this.rings.push({ x: boss.x, y: boss.y, life: 0.5, max: 0.5, r: 90, color: '255,214,100' });
       this.float(boss.x, boss.y - 40, 'RECALL BREACH', '#ffe28a', 16);
+    };
+  }
+
+  /* ---- Poki: loading event, ad break before each run, stop/start around pause ---- */
+  function poki(e) {
+    const sdk = window.PokiSDK; // missing when an ad blocker stops the script
+    if (!sdk) return;
+    const ready = Promise.resolve(sdk.init()).catch(() => {});
+    addEventListener('load', () => ready.then(() => sdk.gameLoadingFinished()));
+    const start = e.startRun, pause = e.setPaused;
+    let busy = false;
+    e.startRun = function (mode) {
+      if (busy) return;
+      busy = true;
+      const go = () => { busy = false; this.audio?.resume(); start.call(this, mode); };
+      ready.then(() => sdk.commercialBreak(() => this.audio?.suspend())).then(go, go);
+    };
+    e.setPaused = function (v) {
+      const was = this.paused;
+      pause.call(this, v);
+      if (was !== this.paused) this.paused ? sdk.gameplayStop() : sdk.gameplayStart();
     };
   }
 
@@ -77,7 +100,7 @@
   }
 
   /* ---- best-throw clip (video only). Skipped on very low-memory phones or with ?noclip=1 ---- */
-  const canClip = !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream && !(navigator.deviceMemory <= 2) && !q.has('noclip');
+  const canClip = !PORTAL && !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream && !(navigator.deviceMemory <= 2) && !q.has('noclip');
   let rec = null, best = null, stream = null;
   function startClip() {
     if (!canClip) return;
@@ -118,7 +141,7 @@
   function showEnd() {
     if (!run || !ended(pf.phase)) return;
     bar.textContent = ''; const { seed } = run, score = pf.score;
-    if (seed) button(challenge === seed && target ? (score > target ? `You beat ${target}! Share` : `${target - score} short. Share`) : 'Challenge a friend', (b) => {
+    if (seed && !PORTAL) button(challenge === seed && target ? (score > target ? `You beat ${target}! Share` : `${target - score} short. Share`) : 'Challenge a friend', (b) => {
       const url = `${location.protocol === 'https:' && !haptics ? location.origin + location.pathname : PUBLIC_URL}?challenge=${seed}&score=${score}`;
       share({ text: `I scored ${score} on today’s Prismfang seed. Beat it:`, url },
         () => navigator.clipboard?.writeText(url).then(() => (b.textContent = 'Link copied'), () => prompt('Copy this link', url)));

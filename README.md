@@ -1,6 +1,6 @@
 # Prismfang
 
-Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.7); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.9); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
 
 ## What changed in v1.7
 
@@ -14,27 +14,26 @@ Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.7)
 
 ## Recorded audio (Sonniss GDC bundle)
 
-Audio is never committed. The workflow reads **only the needed files** out of a remote zip using HTTP range requests (`remotezip`), trims/normalises them with ffmpeg, and publishes them next to `index.html`. With no audio the game uses its built-in synthesised sounds.
+Audio is never committed. The workflow reads **only the needed files** out of a remote zip using HTTP range requests (`remotezip`), trims and peak-normalises them with ffmpeg, and publishes them next to `index.html`. With no audio the game uses its built-in synthesised sounds.
 
-The workflow defaults to the five official [GDC 2026 bundle](https://gdc.sonniss.com/) parts. To use others, set the repo variable `SONNISS_ZIP_URL` (space-separated) or fill the field in **Run workflow**. Download the `sonniss-candidates` artifact to see which files matched each sound, then pin favourites under `explicit` in `audio/picks.json`.
+The workflow defaults to the five official [GDC 2026 bundle](https://gdc.sonniss.com/) parts. To use others, set the repo variable `SONNISS_ZIP_URL` (space-separated) or fill the field in **Run workflow**. Change a sound by editing its file list in `audio/picks.json`..
 
 If the host does not support range requests the script falls back to downloading one part in full.
 
 [License](https://sonniss.com/gdc-bundle-license/): use inside a game is allowed; redistributing the sounds as files or a pack is not.
 
-## Phones and playtesting
+## Portals and playtesting
 
-- Android test build: Actions -> **Android test APK** -> Run workflow, then download `prismfang-debug-apk`.
-- iOS needs a Mac with Xcode: `cd mobile && npm install && npx cap add ios && npx cap sync ios`.
+- Portal uploads and music: `docs/PORTALS.md`.
 - Playtest guide: `docs/PLAYTEST.md`.
 
 ## Layout
 
 ```
 game/index.html            built game
-game/addon.js              challenge, clip, haptics, playtest log
-mobile/                    Capacitor wrapper
-audio/picks.json           sound name -> keywords / pinned files
+game/addon.js              portal mode, challenge, clip, playtest log
+audio/picks.json           sound name -> exact Sonniss files
 scripts/fetch_audio.py     range-reads and converts chosen SFX
-.github/workflows/         build + deploy to Pages
+scripts/build_portal.py    Poki and generic portal builds
+.github/workflows/         build + deploy
 ```

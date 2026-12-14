@@ -1,3 +1,0 @@
-{"name":"prismfang-mobile","private":true,"version":"1.8.0",
- "dependencies":{"@capacitor/android":"9.2.0","@capacitor/core":"9.2.0","@capacitor/haptics":"9.0.0"},
- "devDependencies":{"@capacitor/cli":"9.2.0"}}
