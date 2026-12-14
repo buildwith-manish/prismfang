@@ -1,6 +1,6 @@
 # Prismfang
 
-Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.0.1); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+Single-file HTML blade/tile game. `game/index.html` is the playable build (v1.9); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
 
 ## What changed in v1.7
 
@@ -11,10 +11,6 @@ Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.0.
 | Audio | Optional Sonniss recorded layers under every key sound, music **ducking** on big hits, a pentatonic pitch ladder across the combo, rising clink into a deep boom on recall. |
 | Fair failure | Catch window +6 px (+4 px per previous fail of that level, up to +20), one free catch-save per round after 3 fails, and a miss cue (`SO CLOSE ◀` / `MISSED ▶`). |
 | Earlier | Combo counter that resets on a miss, finisher slow-mo on the last wave of a level. |
-
-## Contact-only damage (v2.0.1)
-
-In level mode a tile loses HP only when a blade body overlaps it that frame (outgoing or returning). The neighbour "CHAIN" blast, the automatic mark seeding in levels 1-2 and the first-run finale chain are gone. Explosive tiles (and their blast) only exist from level 3. Open the game with `#debug` in the URL to turn on a guard that logs `NON-CONTACT DAMAGE` to the console if any tile is damaged without a blade overlapping it (or a whitelisted special, level 3+).
 
 ## Recorded audio (Sonniss GDC bundle)
 

@@ -46,13 +46,12 @@
   }
 
   /* ---- first run: one guided throw that shows the recall, one tap from load ----
-     The blade clips the front prism (it survives and gets marked), then breaks its neighbour. The blade
-     that spawns from that break returns and blows up the marked prism. Nothing else on the board is touched. */
+     Kill the front prism: the nearest survivor gets marked and the returning blade blows it up. */
   function lesson(e) {
     const taught = () => store.get('pf-taught') || (store.get('echoblade-levels') || []).length > 0;
     const due = (mode) => mode === 'level' && e.level === 1 && !taught();
     e.lessonDue = due;
-    let on = false, thrown = false, done = false, prompt;
+    let on = false, thrown = false, finale = 0, prompt;
     const show = (text, big) => {
       prompt ||= el('div', 'position:fixed;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 22px system-ui;color:#fff;text-align:center;width:max-content;max-width:86vw;text-shadow:0 2px 10px #000,0 0 4px #000', document.body);
       prompt.textContent = text; prompt.style.display = text ? 'block' : 'none';
@@ -66,18 +65,17 @@
       toss = e.throwBlades, detonate = e.detonate, update = e.update;
     e.say = function (...a) { if (!on) say.apply(this, a); };
     e.drawGhostHint = function (c) { if (!on) ghost.call(this, c); };
-    e.aimAngle = function () { return on && !thrown ? 0.06 : aim.call(this); }; // ~3.5 deg right: clips the front prism's lower right
+    e.aimAngle = function () { return on && !thrown ? 0 : aim.call(this); };
 
     e.startRun = function (mode) {
       stop(); // clear any earlier lesson
       const teach = due(mode);
-      on = window.__pfLesson = teach; thrown = false; done = false;
+      on = window.__pfLesson = teach; thrown = false; finale = 0;
       start.call(this, mode);
       if (!teach) return;
       const tile = (x, y, hp) => ({ id: this.idc++, x, y, ty: y, hp, max: hp, flash: 0, kind: 'normal', hitThisRound: false, untouched: 0 });
       this.gates = []; this.shields = [];
-      // 9 tiles. Front tile (hp 3) survives the first hit and is marked; its neighbour (hp 1) breaks and frees the recall blade.
-      this.prisms = [tile(240, 340, 3), tile(304, 340, 1),
+      this.prisms = [tile(240, 340, 1), tile(240, 248, 3),
         ...[[112, 248], [176, 190], [240, 150], [304, 190], [368, 248], [112, 150], [368, 150]].map(([x, y]) => tile(x, y, 1))];
       this.pickTx = function () { return this.px; }; // the blade comes back to the player
       show('Tap to throw');
@@ -87,10 +85,11 @@
       if (on && this.phase === 'flying') { thrown = true; this.safetyAvailable = 1; show(''); }
     };
     e.detonate = function (p) {
-      const first = on && !done && p.marked && p.hp > 0;
+      const first = on && !finale && p.marked && p.hp > 0;
       detonate.call(this, p);
       if (!first) return;
-      done = true; // one real recall ends the lesson; the board is left as it is
+      finale = 0.18;
+      this.victoryPulse = 0.9; this.shake = 0.6; this.flashW = 0.35;
       store.set('pf-taught', 1);
       show('RECALL! Returning blades blow up marked prisms', true);
     };
@@ -98,8 +97,20 @@
       if (on && !thrown) this.px = this.target = 240;
       update.call(this, dt);
       if (!on) return;
+      if (finale > 0 && (finale -= dt) <= 0) { // chain the rest of the board, one blast at a time
+        const p = this.prisms[0];
+        if (p) {
+          this.rings.push({ x: p.x, y: p.y, life: 0.45, max: 0.45, r: 80, color: '255,214,100' });
+          this.burst(p.x, p.y, '#c79bff', 14, 240, 3);
+          this.boomSnd(1.2);
+          this.hitPrism(p, p.x, p.y, p.hp);
+          this.prisms = this.prisms.filter((t) => t.hp > 0);
+          this.shake = Math.max(this.shake, 0.3);
+          finale = 0.11;
+        }
+      }
       // end the lesson once the next throw is ready
-      if (thrown && this.phase === 'ready') stop();
+      if (thrown && this.phase === 'ready' && !(finale > 0 && this.prisms.length)) stop();
     };
     e.toMenu = function () { stop(); toMenu.call(this); };
     addEventListener('pointerdown', () => e.audio?.resume(), true); // canvas is not set yet here
