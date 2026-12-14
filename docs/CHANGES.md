@@ -1,5 +1,12 @@
 # Changes
 
+## 2.1.0
+- Six selectable blade shapes in Shop > Cosmetics > Blade Shape: Prism shard (default, free), Twin fang (60), Chakram (90), Lotus star (90), Aurora disc (120), Tri-wing (120).
+- Sprites are drawn per shape and cached per shape, colour and size (`PF_drawBlade`, `bladeSprite`). State colours are unchanged, so catchable pink blades stay recognisable.
+- Save: `cosmetics.blade` and `cosmetics.ownedBlades` (missing in older saves, defaults to `shard`).
+- `buyCosmetic` / `equipCosmetic` accept the `blade` kind (`setCos`). Shop swatch for blades is a small icon.
+- Translations for the new names (ES, PT, HI).
+
 ## 2.0.1
 - Tiles lose HP only when a blade (or chain bolt) overlaps them. Nothing damages a tile at a distance any more.
 - Chain reaction kept as a feature, now physical: a hit tile fires a chain bolt (700 px/s, lives at most 0.5 s) at each live, unsealed tile within 70 px; the neighbour takes 1 damage when its bolt lands. `CHAIN xN` (N = 1 + bolts that landed), the chain tone and `bestChain` update when the bolts land, with the text at the last tile hit.

@@ -2,6 +2,21 @@
 
 Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.0.1); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
 
+## What changed in v2.1.0
+
+Six blade shapes, picked in **Shop → Cosmetics → Blade Shape**. Prism shard is the default and free; the others cost gems.
+
+| Blade | Cost |
+|---|---|
+| Prism shard (default) | free |
+| Twin fang | 60 |
+| Chakram | 90 |
+| Lotus star | 90 |
+| Aurora disc | 120 |
+| Tri-wing | 120 |
+
+Every shape is tinted by the blade's state (cyan out, pink returning, violet hunting a mark, orange heavy), so the pink blades you must catch still read the same whichever shape is equipped. The choice and ownership are saved with the other cosmetics (old saves fall back to Prism shard). Names are translated (ES, PT, HI). Gameplay is unchanged.
+
 ## What changed in v2.0.1
 
 Tiles now lose HP only when a blade physically overlaps them. The chain reaction is still a feature (it starts by itself, same `CHAIN xN` text, sounds, particles, score and combo), but it is carried by short-lived **chain bolts** instead of instant distance damage.
