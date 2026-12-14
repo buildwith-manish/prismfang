@@ -11,7 +11,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -47,6 +47,16 @@ jobs:
         continue-on-error: true
         run: python scripts/fetch_audio.py --out dist
 
+      - name: Publish SFX report (names only, no audio)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/rep && cp dist/files.txt dist/audio/manifest.json dist/candidates.md /tmp/rep/
+          cd /tmp/rep && git init -q -b audio-report && git add . 
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm report
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" audio-report
+
       - name: Upload candidate report
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,7 +66,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Drop report from site
-        run: rm -f dist/candidates.md
+        run: rm -f dist/candidates.md dist/files.txt
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
