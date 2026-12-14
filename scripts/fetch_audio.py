@@ -8,12 +8,19 @@ falls back to a full download to a temp file.
 Output: <out>/audio/*.mp3 (mono, trimmed, peak-normalised, plus optional music) + manifest.json
 The game works without any of this (it falls back to its built-in synthesised sounds).
 """
-import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 
 AUDIO_EXT = (".wav", ".flac", ".ogg", ".mp3", ".aif", ".aiff")
+TRIES = 6
 MAX_SRC_BYTES = 40 * 1024 * 1024  # skip huge ambiences
 
 def warn(msg): print(f"::warning::{msg}", flush=True)
+
+def remote_zip(url):
+    from remotezip import RemoteZip
+    z = RemoteZip(url)
+    z.source_url = url
+    return z
 
 def open_zips(urls, locals_):
     """Return ([ZipFile], [temp paths]). Range reads only; a full download is a last resort for ONE part."""
@@ -22,8 +29,7 @@ def open_zips(urls, locals_):
     zips = []
     for url in urls:
         try:
-            from remotezip import RemoteZip
-            zips.append(RemoteZip(url))
+            zips.append(remote_zip(url))
         except Exception as e:                  # no Range support / not reachable
             warn(f"Range read failed for {url} ({e})")
     if zips or not urls:
@@ -71,19 +77,33 @@ def main():
     with open(os.path.join(a.out, "files.txt"), "w") as f:
         f.writelines(f"{n}|{owner[n][1].file_size // 1024}\n" for n in names)
     work = tempfile.mkdtemp()
+    where = {n: z for n, (z, _) in owner.items()}
     for name, spec in cfg["sfx"].items():
         for n, path in enumerate(spec["files"]):
             if path not in owner:
                 warn(f"{name}: not in archive: {path}"); continue
-            try:
-                z, info = owner[path]
-                src = z.extract(info, work)
-                dst = f"{name}_{n}.mp3"
-                convert(src, os.path.join(outdir, dst), spec["max_seconds"], spec["peak_db"])
-                manifest.setdefault(name, []).append(dst)
-                os.remove(src)
-            except Exception as ex:
-                warn(f"{path}: {ex}")
+            dst = f"{name}_{n}.mp3"
+            for attempt in range(1, TRIES + 1):
+                try:
+                    z = where[path]
+                    src = z.extract(path, work)
+                    convert(src, os.path.join(outdir, dst), spec["max_seconds"], spec["peak_db"])
+                    manifest.setdefault(name, []).append(dst)
+                    os.remove(src)
+                    break
+                except Exception as ex:
+                    if attempt == TRIES:
+                        warn(f"{path}: {ex}"); break
+                    # Google Drive sometimes refuses a range read: wait, then reconnect
+                    print(f"retry {attempt} for {path}: {ex}", flush=True)
+                    time.sleep(5 * attempt)
+                    url = getattr(z, "source_url", None)
+                    if url:
+                        try:
+                            fresh = remote_zip(url)
+                            where.update({k: fresh for k, v in where.items() if v is z})
+                        except Exception as again:
+                            print(f"reconnect failed: {again}", flush=True)
     json.dump(manifest, open(os.path.join(outdir, "manifest.json"), "w"), indent=1)
     shutil.rmtree(work, ignore_errors=True)
     for t in temps: os.remove(t)
