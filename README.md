@@ -1,6 +1,10 @@
 # Prismfang
 
-Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.0.1); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.2.0); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
+
+## What changed in v2.2.0
+
+A free **Living blade** cosmetic brings the attached four-form design into gameplay. It folds while held, opens into curved fangs when thrown, reverses into hooks on return, and stretches two fangs to hunt marked tiles. Shape changes ease between forms; the existing six blade cosmetics remain available. Living blade is the default for new saves and is added free to existing saves without replacing a player's explicitly equipped shape.
 
 ## What changed in v2.1.0
 

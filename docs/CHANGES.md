@@ -1,5 +1,11 @@
 # Changes
 
+## 2.2.0
+- Added the free **Living blade** cosmetic inspired by the supplied four-form prototype; it is the default for new saves and is unlocked in existing saves while preserving any explicitly equipped blade.
+- Held blades fold into a compact crystal; outgoing blades open into curved fangs; returning blades flip into hooks; marked-target returns use two extended hunting fangs.
+- Form changes ease over 260 ms per blade. The existing six selectable blade cosmetics remain unchanged.
+- Added Living blade localization (ES, PT, HI).
+
 ## 2.1.0
 - Six selectable blade shapes in Shop > Cosmetics > Blade Shape: Prism shard (default, free), Twin fang (60), Chakram (90), Lotus star (90), Aurora disc (120), Tri-wing (120).
 - Sprites are drawn per shape and cached per shape, colour and size (`PF_drawBlade`, `bladeSprite`). State colours are unchanged, so catchable pink blades stay recognisable.
