@@ -40,7 +40,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p dist
-          cp game/index.html dist/index.html
+          cp -r game/. dist/
 
       # Reads ONLY the chosen files out of the remote zip (HTTP Range); never commits audio.
       - name: Fetch required Sonniss SFX

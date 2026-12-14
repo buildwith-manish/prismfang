@@ -1,2 +1,5 @@
 dist/
 *.zip
+mobile/node_modules/
+mobile/android/
+mobile/package-lock.json

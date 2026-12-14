@@ -22,10 +22,18 @@ If the host does not support range requests the script falls back to downloading
 
 [License](https://sonniss.com/gdc-bundle-license/): use inside a game is allowed; redistributing the sounds as files or a pack is not.
 
+## Phones and playtesting
+
+- Android test build: Actions -> **Android test APK** -> Run workflow, then download `prismfang-debug-apk`.
+- iOS needs a Mac with Xcode: `cd mobile && npm install && npx cap add ios && npx cap sync ios`.
+- Playtest guide: `docs/PLAYTEST.md`.
+
 ## Layout
 
 ```
 game/index.html            built game
+game/addon.js              challenge, clip, haptics, playtest log
+mobile/                    Capacitor wrapper
 audio/picks.json           sound name -> keywords / pinned files
 scripts/fetch_audio.py     range-reads and converts chosen SFX
 .github/workflows/         build + deploy to Pages
