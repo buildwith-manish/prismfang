@@ -1,5 +1,10 @@
 # Changes
 
+## 2.0.0
+- First run: opens straight into level 1 with one guided throw that ends in a recall chain ("Tap to throw").
+- Daily challenge is part of the main menu (the floating button is gone).
+- Level map and shop appear from level 3; daily challenge and Daily Top 10 from level 4 (a challenge link still shows the daily).
+
 ## 1.9.0
 - 24 sounds, each pinned to a chosen Sonniss file (was keyword matching); SFX limiter.
 - Optional looping music from `music/theme.*`.

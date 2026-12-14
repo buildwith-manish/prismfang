@@ -27,6 +27,7 @@
 
   /* ---- boss rule built on the signature move ---- */
   function hook(e) {
+    lesson(e);
     if (PORTAL === 'poki') poki(e);
     const detonate = e.detonate;
     e.detonate = function (p) {
@@ -44,6 +45,80 @@
     };
   }
 
+  /* ---- first run: one guided throw that shows the recall, one tap from load ----
+     Kill the front prism: the nearest survivor gets marked and the returning blade blows it up. */
+  function lesson(e) {
+    const taught = () => store.get('pf-taught') || (store.get('echoblade-levels') || []).length > 0;
+    const due = (mode) => mode === 'level' && e.level === 1 && !taught();
+    e.lessonDue = due;
+    let on = false, thrown = false, finale = 0, prompt;
+    const show = (text, big) => {
+      prompt ||= el('div', 'position:fixed;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 22px system-ui;color:#fff;text-align:center;width:max-content;max-width:86vw;text-shadow:0 2px 10px #000,0 0 4px #000', document.body);
+      prompt.textContent = text; prompt.style.display = text ? 'block' : 'none';
+      prompt.style.top = big ? '52%' : '66%'; prompt.style.color = big ? '#ffe28a' : '#fff';
+    };
+    const stop = () => { on = false; window.__pfLesson = false; delete e.pickTx; show(''); };
+
+    let quiet = e.quietHints; // the app sets this for touch screens
+    Object.defineProperty(e, 'quietHints', { configurable: true, get: () => on || quiet, set: (v) => { quiet = v; } });
+    const say = e.say, start = e.startRun, toMenu = e.toMenu, ghost = e.drawGhostHint, aim = e.aimAngle,
+      toss = e.throwBlades, detonate = e.detonate, update = e.update;
+    e.say = function (...a) { if (!on) say.apply(this, a); };
+    e.drawGhostHint = function (c) { if (!on) ghost.call(this, c); };
+    e.aimAngle = function () { return on && !thrown ? 0 : aim.call(this); };
+
+    e.startRun = function (mode) {
+      stop(); // clear any earlier lesson
+      const teach = due(mode);
+      on = window.__pfLesson = teach; thrown = false; finale = 0;
+      start.call(this, mode);
+      if (!teach) return;
+      const tile = (x, y, hp) => ({ id: this.idc++, x, y, ty: y, hp, max: hp, flash: 0, kind: 'normal', hitThisRound: false, untouched: 0 });
+      this.gates = []; this.shields = [];
+      this.prisms = [tile(240, 340, 1), tile(240, 248, 3),
+        ...[[112, 248], [176, 190], [240, 150], [304, 190], [368, 248], [112, 150], [368, 150]].map(([x, y]) => tile(x, y, 1))];
+      this.pickTx = function () { return this.px; }; // the blade comes back to the player
+      show('Tap to throw');
+    };
+    e.throwBlades = function () {
+      toss.call(this);
+      if (on && this.phase === 'flying') { thrown = true; this.safetyAvailable = 1; show(''); }
+    };
+    e.detonate = function (p) {
+      const first = on && !finale && p.marked && p.hp > 0;
+      detonate.call(this, p);
+      if (!first) return;
+      finale = 0.18;
+      this.victoryPulse = 0.9; this.shake = 0.6; this.flashW = 0.35;
+      store.set('pf-taught', 1);
+      show('RECALL! Returning blades blow up marked prisms', true);
+    };
+    e.update = function (dt) {
+      if (on && !thrown) this.px = this.target = 240;
+      update.call(this, dt);
+      if (!on) return;
+      if (finale > 0 && (finale -= dt) <= 0) { // chain the rest of the board, one blast at a time
+        const p = this.prisms[0];
+        if (p) {
+          this.rings.push({ x: p.x, y: p.y, life: 0.45, max: 0.45, r: 80, color: '255,214,100' });
+          this.burst(p.x, p.y, '#c79bff', 14, 240, 3);
+          this.boomSnd(1.2);
+          this.hitPrism(p, p.x, p.y, p.hp);
+          this.prisms = this.prisms.filter((t) => t.hp > 0);
+          this.shake = Math.max(this.shake, 0.3);
+          finale = 0.11;
+        }
+      }
+      // end the lesson once the next throw is ready
+      if (thrown && this.phase === 'ready' && !(finale > 0 && this.prisms.length)) stop();
+    };
+    e.toMenu = function () { stop(); toMenu.call(this); };
+    addEventListener('pointerdown', () => e.audio?.resume(), true); // canvas is not set yet here
+
+    // new player: skip the menu, the first tap is the first throw
+    if (!taught() && !q.has('challenge')) setTimeout(() => { e.level = 1; e.startLevel(1); }, 0);
+  }
+
   /* ---- Poki: loading event, ad break before each run, stop/start around pause ---- */
   function poki(e) {
     const sdk = window.PokiSDK; // missing when an ad blocker stops the script
@@ -54,6 +129,7 @@
     let busy = false;
     e.startRun = function (mode) {
       if (busy) return;
+      if (this.lessonDue?.(mode)) return start.call(this, mode); // no ad before the first throw
       busy = true;
       const go = () => { busy = false; this.audio?.resume(); start.call(this, mode); };
       ready.then(() => sdk.commercialBreak(() => this.audio?.suspend())).then(go, go);
@@ -77,12 +153,10 @@
   const el = (tag, css, parent, text) => {
     const n = document.createElement(tag); n.style.cssText = css; if (text) n.textContent = text; parent?.appendChild(n); return n;
   };
-  let bar, ghostChip, banner, dailyBtn;
+  let bar, ghostChip, banner;
   function ui() {
     ghostChip = el('div', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:50;font:700 12px system-ui;color:#cfe9ff;background:#0b0a1ecc;padding:4px 10px;border-radius:12px;pointer-events:none;display:none', document.body);
     bar = el('div', 'position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:none;gap:8px;justify-content:center;flex-wrap:wrap', document.body);
-    dailyBtn = el('button', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;display:none;font:800 15px system-ui;color:#111;background:#ffe28a;border:0;border-radius:999px;padding:11px 22px;white-space:nowrap', document.body, 'Daily challenge');
-    dailyBtn.onclick = () => { dailyBtn.style.display = 'none'; pf.startRun('daily'); };
     banner = el('div', 'position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:60;font:700 13px system-ui;color:#111;background:#ffe28a;padding:6px 12px;border-radius:12px;display:none;white-space:nowrap', document.body);
   }
   const button = (label, fn) => {
@@ -186,10 +260,9 @@
     // only while the main menu (not the map, shop or settings) is on screen
     let onMenu = false;
     if (p === 'menu') {
-      const play = [...document.querySelectorAll('button')].find((b) => b !== dailyBtn && b.nextElementSibling && /^Level \d+/.test(b.nextElementSibling.textContent));
+      const play = [...document.querySelectorAll('button')].find((b) => b.nextElementSibling && /^Level \d+/.test(b.nextElementSibling.textContent));
       if (play) { const r = play.getBoundingClientRect(); onMenu = play.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }
     }
-    dailyBtn.style.display = onMenu ? 'block' : 'none';
 
     if (challenge && target && onMenu) {
       const d = new Date(), pad = (n) => String(n).padStart(2, '0');
