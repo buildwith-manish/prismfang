@@ -140,6 +140,38 @@
       const go = () => { busy = false; this.audio?.resume(); start.call(this, mode); };
       ready.then(() => sdk.commercialBreak(() => this.audio?.suspend())).then(go, go);
     };
+    // one "watch an ad to revive" offer per level run
+    const finish = e.finishLevel;
+    e.finishLevel = function (won) {
+      if (won || this.revivedThisRun || this.lives > 0 || !sdk.rewardedBreak) return finish.call(this, won);
+      if (this.phase === 'offer') return;
+      this.phase = 'offer';
+      sdk.gameplayStop();
+      const box = el('div', 'position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#05030fe6;font:800 22px system-ui;color:#fff', document.body);
+      box.textContent = 'Out of lives';
+      const choice = (label, bg, fn) => {
+        const b = el('button', 'border:0;border-radius:999px;padding:14px 26px;font:800 17px system-ui;color:#160b33;background:' + bg, box, label);
+        b.onclick = fn;
+        return b;
+      };
+      const end = () => { box.remove(); finish.call(this, false); };
+      const watch = choice('Watch an ad: 1 more life', '#ffe28a', () => {
+        watch.disabled = true;
+        box.style.display = 'none';
+        sdk.rewardedBreak(() => this.audio?.suspend()).then((ok) => {
+          this.audio?.resume();
+          if (!ok) return end();
+          box.remove();
+          this.revivedThisRun = true;
+          this.lives = 1;
+          this.hand = Math.max(this.hand, this.startHand);
+          this.phase = 'flying';
+          this.applyBonusBlades(); this.round++; this.advance();
+          if (this.phase === 'flying') { this.phase = 'ready'; sdk.gameplayStart(); this.emit(); }
+        }, end);
+      });
+      choice('No thanks', '#cfc8ff', end);
+    };
     e.setPaused = function (v) {
       const was = this.paused;
       pause.call(this, v);
