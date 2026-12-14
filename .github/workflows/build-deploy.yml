@@ -74,6 +74,12 @@ jobs:
           name: prismfang-web-portals
           path: portal/web
 
+      - name: Smoke test (blocks the deploy on failure)
+        run: |
+          pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          python tests/smoke.py dist
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
