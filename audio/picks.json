@@ -1,0 +1,16 @@
+{
+  "_help": "Maps game sound names to search keywords matched against file paths inside the Sonniss zip. 'explicit' (optional) pins exact zip paths and wins over keywords. Check the 'sonniss-candidates' artifact from a workflow run, then pin your favourites here.",
+  "sfx": {
+    "break":    { "keywords": ["glass", "shatter", "crystal", "break"],            "count": 3, "max_seconds": 0.9 },
+    "tilebreak":{ "keywords": ["crack", "stone", "gem", "debris"],                 "count": 2, "max_seconds": 0.8 },
+    "hit":      { "keywords": ["impact", "tick", "tap", "click"],                  "count": 3, "max_seconds": 0.4 },
+    "catch":    { "keywords": ["chime", "ping", "pickup", "coin", "bell"],         "count": 2, "max_seconds": 0.6 },
+    "clink":    { "keywords": ["chain", "clink", "clank", "metal"],                "count": 3, "max_seconds": 0.35 },
+    "boom":     { "keywords": ["explosion", "boom", "sub", "deep", "impact"],      "count": 2, "max_seconds": 1.4 },
+    "finisher": { "keywords": ["cinematic", "stinger", "trailer", "hit", "boom"],  "count": 2, "max_seconds": 1.6 },
+    "sealed":   { "keywords": ["clang", "shield", "block", "metal"],               "count": 2, "max_seconds": 0.5 },
+    "swallow":  { "keywords": ["gulp", "swallow", "creature", "monster"],          "count": 1, "max_seconds": 0.8 },
+    "lost":     { "keywords": ["fail", "error", "buzz", "negative", "down"],       "count": 1, "max_seconds": 0.7 }
+  },
+  "explicit": {}
+}

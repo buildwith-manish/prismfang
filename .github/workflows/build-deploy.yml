@@ -1,0 +1,74 @@
+name: Build & deploy Prismfang
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sonniss_zip_url:
+        description: "Direct .zip URL of a Sonniss GDC bundle (optional; overrides the SONNISS_ZIP_URL repo variable)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install remotezip
+
+      - name: Assemble site
+        run: |
+          mkdir -p dist
+          cp game/index.html dist/index.html
+
+      # Reads ONLY the chosen files out of the remote zip (HTTP Range); never commits audio.
+      - name: Fetch required Sonniss SFX
+        continue-on-error: true
+        run: python scripts/fetch_audio.py --out dist
+
+      - name: Upload candidate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonniss-candidates
+          path: dist/candidates.md
+          if-no-files-found: ignore
+
+      - name: Drop report from site
+        run: rm -f dist/candidates.md
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
