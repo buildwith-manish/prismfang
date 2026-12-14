@@ -45,7 +45,8 @@ jobs:
       # Reads ONLY the chosen files out of the remote zip (HTTP Range); never commits audio.
       - name: Fetch required Sonniss SFX
         continue-on-error: true
-        run: python scripts/fetch_audio.py --out dist
+        timeout-minutes: 15
+        run: python -u scripts/fetch_audio.py --out dist
 
       - name: Publish SFX report (names only, no audio)
         continue-on-error: true

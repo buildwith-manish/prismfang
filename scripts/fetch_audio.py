@@ -11,14 +11,15 @@ The game works without any of this (it falls back to its built-in synthesised so
 import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 
 AUDIO_EXT = (".wav", ".flac", ".ogg", ".mp3", ".aif", ".aiff")
-TRIES = 6
+TRIES = 3
+BUDGET_S = 600  # after this, one attempt per file
 MAX_SRC_BYTES = 40 * 1024 * 1024  # skip huge ambiences
 
 def warn(msg): print(f"::warning::{msg}", flush=True)
 
 def remote_zip(url):
     from remotezip import RemoteZip
-    z = RemoteZip(url)
+    z = RemoteZip(url, timeout=45)   # without this a stalled Drive read hangs the job
     z.source_url = url
     return z
 
@@ -77,6 +78,7 @@ def main():
     with open(os.path.join(a.out, "files.txt"), "w") as f:
         f.writelines(f"{n}|{owner[n][1].file_size // 1024}\n" for n in names)
     work = tempfile.mkdtemp()
+    deadline = time.monotonic() + BUDGET_S
     where = {n: z for n, (z, _) in owner.items()}
     for name, spec in cfg["sfx"].items():
         for n, path in enumerate(spec["files"]):
@@ -89,10 +91,12 @@ def main():
                     src = z.extract(path, work)
                     convert(src, os.path.join(outdir, dst), spec["max_seconds"], spec["peak_db"])
                     manifest.setdefault(name, []).append(dst)
+                    with open(os.path.join(outdir, "manifest.json"), "w") as mf:
+                        json.dump(manifest, mf)   # keep partial results if the step is stopped
                     os.remove(src)
                     break
                 except Exception as ex:
-                    if attempt == TRIES:
+                    if attempt == TRIES or time.monotonic() > deadline:
                         warn(f"{path}: {ex}"); break
                     # Google Drive sometimes refuses a range read: wait, then reconnect
                     print(f"retry {attempt} for {path}: {ex}", flush=True)
