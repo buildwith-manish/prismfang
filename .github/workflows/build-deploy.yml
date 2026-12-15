@@ -21,7 +21,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: on 2026-12-15 the "latest" label moved to Ubuntu 26.04,
+    # which Playwright 1.55 cannot install a browser for ("Failed to install browsers"),
+    # and every deploy failed at the Playwright step before the tests even ran.
+    runs-on: ubuntu-24.04
     env:
       SONNISS_ZIP_URL: ${{ inputs.sonniss_zip_url || vars.SONNISS_ZIP_URL || 'https://drive.usercontent.google.com/download?id=1ndDWhCoq0NgkrJH6ku5MSA65zinEby9r&export=download&confirm=t https://drive.usercontent.google.com/download?id=1s9GAn7KBS4jr4NlF_ggTYDrXySCg6HXS&export=download&confirm=t https://drive.usercontent.google.com/download?id=16PX5T28pQaEs6S8j-m6ArR16JwQCQNNB&export=download&confirm=t https://drive.usercontent.google.com/download?id=1HqMHc0o9Uxv5SmR3KQzx2nHIyrn3sW6M&export=download&confirm=t https://drive.usercontent.google.com/download?id=1XL8zDflfC86Asd4D7G1T5N1DJ6hNLQVc&export=download&confirm=t' }}
     steps:
@@ -84,10 +87,13 @@ jobs:
       - name: Install Playwright
         run: |
           pip install playwright==1.55.0
+          # System deps first, then the browser; if the apt path is unavailable on the
+          # runner image, fall back to downloading the browser on its own so the tests
+          # still run instead of blocking the deploy.
           if [ "${{ steps.chromium.outputs.cache-hit }}" = "true" ]; then
-            python -m playwright install-deps chromium
+            python -m playwright install-deps chromium || true
           else
-            python -m playwright install --with-deps chromium
+            python -m playwright install --with-deps chromium || python -m playwright install chromium
           fi
 
       # Opens the plain site and both portal builds (Poki with a mock SDK), plays for a while
