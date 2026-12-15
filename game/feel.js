@@ -72,14 +72,41 @@
       }
       e.burst(x, y, '#ffffff', Math.round(4 * shy), 170 + 12 * n, 2);
 
+      if (broke) breakFx(t, x, y, n, hue, big);
+
       S.chain++;
+    };
+
+    /* ---- a break is bigger than a hit: pop, rings, punchy score ---- */
+    let pending = null;         // the engine's "+N" float, held back until we know it was a break
+    const breakFx = (t, x, y, n, hue, big) => {
+      const combo = Math.min(e.combo || 0, 12), k = clamp(combo / 10, 0, 1);
+      add({ k: 'pop', x: t.x, y: t.y, r: (big ? 120 : 58) * (1 + 0.35 * k), life: 0.26, hue, a: 0.9 });
+      add({ k: 'flash', x: t.x, y: t.y, r: (big ? 90 : 46), life: 0.12, hue: null, a: 1 });
+      if (e.rings.length < 24) {
+        e.rings.push({ x: t.x, y: t.y, life: 0.4, max: 0.4, r: (big ? 150 : 74) + 7 * combo, color: hueRgb(hue) });
+        if (combo >= 4) e.rings.push({ x: t.x, y: t.y, life: 0.55, max: 0.55, r: (big ? 190 : 108) + 8 * combo, color: '255,226,138' });
+      }
+      if (pending) {
+        add({ k: 'score', x: pending.x, y: pending.y - 4, text: pending.text, color: pending.color,
+          size: Math.round(clamp(pending.size + 4 + 1.6 * combo, 20, 38)), life: 0.95, a: 1 });
+        pending = null;
+      }
+    };
+
+    const float = e.float;
+    e.float = function (x, y, text, color, size) {
+      if (typeof text === 'string' && /^\+\d+$/.test(text) && !pending) { pending = { x, y, text, color, size: size || 16 }; return; }
+      return float.call(this, x, y, text, color, size);
     };
 
     const hitPrism = e.hitPrism;
     e.hitPrism = function (t, x, y, dmg) {
       const hp0 = t.hp;
+      pending = null;
       const r = hitPrism.call(this, t, x, y, dmg);
       if (hp0 > 0 && t.hp < hp0) impact(t, x, y, t.hp <= 0);
+      if (pending) { const q = pending; pending = null; float.call(this, q.x, q.y, q.text, q.color, q.size); } // not a break: keep the engine's float
       return r;
     };
 
@@ -110,9 +137,33 @@
           const r = f.r * (0.7 + 0.5 * p);
           c.globalAlpha = f.a * (1 - p) * (1 - p);
           c.drawImage(glow(f.hue), f.x - r, f.y - r, r * 2, r * 2);
+        } else if (f.k === 'pop') {
+          const r = f.r * (0.45 + 0.95 * (1 - (1 - p) * (1 - p) * (1 - p)));   // fast ease-out burst
+          c.globalAlpha = f.a * (1 - p) * (1 - p);
+          c.drawImage(glow(f.hue), f.x - r, f.y - r, r * 2, r * 2);
         }
       }
       c.restore();
+    };
+
+    const drawShards = e.drawShards;
+    e.drawShards = function (c) {
+      drawShards.call(this, c);
+      if (!fx.length) return;
+      for (const f of fx) {
+        if (f.k !== 'score') continue;
+        const p = 1 - f.life / f.max;                                           // 0 -> 1
+        const pop = calm() ? 1 : 1 + 0.75 * Math.max(0, 1 - p / 0.14) ** 2;     // punch in, then settle
+        const rise = 38 * (1 - (1 - p) * (1 - p));
+        c.save();
+        c.translate(f.x, f.y - rise); c.scale(pop, pop);
+        c.globalAlpha = clamp((1 - p) / 0.3, 0, 1);
+        c.font = `900 ${f.size}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineJoin = 'round'; c.lineWidth = Math.max(3, f.size / 5); c.strokeStyle = 'rgba(8,6,28,0.85)';
+        c.strokeText(f.text, 0, 0);
+        c.fillStyle = f.color; c.fillText(f.text, 0, 0);
+        c.restore();
+      }
     };
 
     e.PF_feel = { state: S, fx, add, glow, hueRgb, clamp, rnd, calm, lite }; // for later steps, #debug and tests
