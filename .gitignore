@@ -5,3 +5,6 @@ mobile/android/
 mobile/package-lock.json
 tests/out/
 __pycache__/
+
+# single-file export (scripts/build_single_file.py)
+prismfang-play.html

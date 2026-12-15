@@ -52,13 +52,44 @@ def convert(src, dst, max_s, peak_db):
     os.remove(tmp)
 
 def add_music(outdir, manifest):
-    """Optional background track: music/theme.(mp3|wav|ogg|flac|m4a) in the repo."""
-    for src in sorted(glob.glob("music/theme.*")):
-        if src.lower().endswith((".mp3", ".wav", ".ogg", ".flac", ".m4a")):
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-af", "loudnorm=I=-20:TP=-2", "-ar", "44100",
-                            "-c:a", "libmp3lame", "-b:a", "128k", os.path.join(outdir, "music.mp3")], check=True)
-            manifest["music"] = ["music.mp3"]
-            return
+    """Background track: music/theme.(ogg|mp3|wav|flac|m4a) in the repo.
+
+    An .ogg is copied byte-for-byte: the author cut it as a seamless loop and a
+    re-encode can add encoder delay, which clicks once per loop. Everything else is
+    transcoded. An .mp3 fallback is added next to the .ogg when ffmpeg is available,
+    for browsers without Vorbis; the engine uses the first file it can decode.
+    """
+    srcs = [p for p in sorted(glob.glob("music/theme.*"))
+            if p.lower().endswith((".ogg", ".mp3", ".wav", ".flac", ".m4a"))]
+    if not srcs:
+        return
+    src = srcs[0]
+    have_ffmpeg = shutil.which("ffmpeg") is not None
+    ogg = os.path.join(outdir, "music.ogg")
+    mp3 = os.path.join(outdir, "music.mp3")
+    files = []
+    if src.lower().endswith(".ogg"):
+        shutil.copyfile(src, ogg)                       # bit-exact, loop seam untouched
+        files.append("music.ogg")
+        if have_ffmpeg:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-ac", "2",
+                            "-c:a", "libmp3lame", "-b:a", "112k", mp3], check=False)
+            if os.path.exists(mp3):
+                files.append("music.mp3")
+    elif have_ffmpeg:
+        # loudness-match the transcoded track to the built-in music bed level
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn",
+                        "-af", "loudnorm=I=-18:TP=-2", "-ar", "48000",
+                        "-c:a", "libvorbis", "-q:a", "4", ogg], check=False)
+        if os.path.exists(ogg):
+            files.append("music.ogg")
+    if not files:
+        warn(f"music: could not convert {src} (ffmpeg missing?)")
+        return
+    manifest["music"] = files
+    total = sum(os.path.getsize(os.path.join(outdir, f)) for f in files)
+    print(f"music: {src} -> {', '.join(files)} ({total // 1024} KB)", flush=True)
+
 
 def main():
     ap = argparse.ArgumentParser()
