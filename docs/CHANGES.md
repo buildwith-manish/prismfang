@@ -1,6 +1,17 @@
 # Changes
 
 ## Unreleased
+- **Six distinct bosses** in level mode, every 5th level (cycle repeats after level 30, the Devourer coming back faster and hungrier). Names follow the concept art:
+  - L5 **The Devourer** (jaw timing, unchanged rules)
+  - L10 **Twin Wardens**: core is shielded until both swaying wardens fall; then its shield pulses open and shut. Recall-detonating a ward still chips the core (RECALL BREACH).
+  - L15 **Mirror Sovereign**: sways side to side behind four orbiting mirrors that bounce outgoing blades (only returning blades hurt them); at half health it raises more mirrors.
+  - L20 **Hive Mother**: four orbiting larvae regrow one per round; at half health it splits and sends out extra brood.
+  - L25 **Magnet Core**: strong magnetic pull bends your blades; orbiting sealed pods must be broken with the recall (bounce, mark, return). The core is exposed once only two pods remain.
+  - L30 **Prismfang**: three phases (fangs open then snap shut and swallow blades, from phase 2 it spawns drones, phase 3 is faster); fangs and eye show the window.
+- Every level boss: HP bar, name in the HUD ("BOSS · NAME"), intro tip, death moment (hit-stop, rings, screen flash, minions shatter), more intense music, spawns lower so the HUD no longer clips the art.
+- **Bosses can no longer be skipped.** A boss reaching the red line costs a life and is pushed back three rows (before: it vanished and the level was won).
+- Translations for the new messages (ES, PT, HI).
+- Balance: tuned with a headless auto-player (aims, times jaw/fang windows and catches) so each boss is winnable but costs lives.
 - Devourer (level 5 boss) redraw: eyes follow your cradle and change with the jaw (narrow on telegraph, red when open), horned layered body with highlight, idle breathing and orbiting shards, squash on hit, cracks at 66% and 33% HP, HP bar, drop-in entrance with ring and shake, bigger death flash and hitstop. Reduce-motion turns off the movement. Hitbox and gameplay are unchanged.
 
 ## 2.2.0

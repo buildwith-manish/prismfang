@@ -2,6 +2,10 @@
 
 Single-file HTML blade/tile game. `game/index.html` is the playable build (v2.2.0); GitHub Actions publishes it to GitHub Pages together with optional recorded SFX layers.
 
+## Bosses
+
+Every 5th level is a boss fight (levels 5, 10, 15, 20, 25, 30, then the cycle repeats): The Devourer, Twin Wardens, Mirror Sovereign, Hive Mother, Magnet Core, Prismfang. A boss that reaches the red line costs a life and is pushed back; it never disappears. See `docs/CHANGES.md` for each boss's rules.
+
 ## What changed in v2.2.0
 
 A free **Living blade** cosmetic brings the attached four-form design into gameplay. It folds while held, opens into curved fangs when thrown, reverses into hooks on return, and stretches two fangs to hunt marked tiles. Shape changes ease between forms; the existing six blade cosmetics remain available. Living blade is the default for new saves and is added free to existing saves without replacing a player's explicitly equipped shape.
