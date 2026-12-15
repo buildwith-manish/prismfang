@@ -4,3 +4,4 @@ mobile/node_modules/
 mobile/android/
 mobile/package-lock.json
 tests/out/
+__pycache__/
