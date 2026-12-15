@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Blade physics: `toReturn()` no longer snaps the blade to a new heading in one frame. It keeps its current heading (speed capped at 480 px/s) and the existing turn-rate steering curls it into the return path. Added a top-edge ceiling: a blade reaching y=8 reflects downward instead of flying off screen.
 - Devourer (level 5 boss) redraw: eyes follow your cradle and change with the jaw (narrow on telegraph, red when open), horned layered body with highlight, idle breathing and orbiting shards, squash on hit, cracks at 66% and 33% HP, HP bar, drop-in entrance with ring and shake, bigger death flash and hitstop. Reduce-motion turns off the movement. Hitbox and gameplay are unchanged.
 
 ## 2.2.0
