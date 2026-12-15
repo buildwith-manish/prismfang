@@ -110,6 +110,63 @@
       return r;
     };
 
+
+    /* ---- sound: every hit in a chain is one step up a pentatonic ladder ---- */
+    // semitones above A4 (440 Hz); two octaves of pentatonic, then it rocks between the top notes
+    const LADDER = [-3, -1, 2, 4, 7, 9, 12, 14, 16];
+    const step = () => (performance.now() - S.lastHit > 1800 ? 0 : S.chain);
+    const semis = (n) => (n < LADDER.length ? LADDER[n] : LADDER[LADDER.length - 1 - (n & 1) * 2]);
+    e.ladderRate = function () { return 2 ** (semis(step()) / 12); };   // recorded layers use this
+
+    let lastPing = 0;
+    const ping = (n, vol, dur) => {                                      // synth voice for the ladder note
+      const a = e.audio;
+      if (!e.sfxOn || !a || a.state === 'closed') return;                // never creates audio: sound starts after the first tap
+      const t0 = performance.now();
+      if (t0 - lastPing < 30) return;
+      lastPing = t0;
+      try {
+        const f = 440 * 2 ** (semis(n) / 12), t = a.currentTime;
+        const g = a.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        g.connect(a.destination);
+        for (const [m, type, amp] of [[1, 'sine', 1], [2, 'triangle', 0.35], [2.76, 'sine', 0.12]]) {
+          const o = a.createOscillator(), h = a.createGain();
+          o.type = type; o.frequency.value = f * m; h.gain.value = amp;
+          o.connect(h).connect(g); o.start(t); o.stop(t + dur + 0.02);
+        }
+      } catch {}
+    };
+
+    const tone = e.tone;
+    e.tone = function (name, ...rest) {
+      if (name !== 'hit' && name !== 'break') return tone.call(this, name, ...rest);
+      const n = step(), layered = !!(this.sfxLayers && this.sfxLayers[name] && this.sfxLayers[name].length);
+      let r;
+      if (name === 'break') {                       // keep the low crunch at a fixed pitch, the bell carries the melody
+        const c = this.combo; this.combo = 0;
+        try { r = tone.call(this, name, ...rest); } finally { this.combo = c; }
+      } else r = tone.call(this, name, ...rest);
+      if (!layered) ping(n, name === 'break' ? 0.1 : 0.06, name === 'break' ? 0.32 : 0.16);
+      return r;
+    };
+
+    /* walls answer too: a soft tick on the note the chain is about to play */
+    const stepBlade = e.stepBlade;
+    e.stepBlade = function (b, dt, spawn) {
+      const w0 = b.wallBounces;
+      const r = stepBlade.call(this, b, dt, spawn);
+      if (b.wallBounces > w0 && !b.chain && !b.ret) {
+        const wx = b.x < 240 ? 8 : 472;
+        if (!calm()) add({ k: 'flash', x: wx, y: b.y, r: 20, life: 0.1, hue: null, a: 0.6 });
+        e.burst(wx, b.y, '#9ff6ff', lite() ? 1 : 3, 100, 1.8);
+        ping(step(), 0.035, 0.1);
+      }
+      return r;
+    };
+
     /* a new throw or a lost combo starts a fresh chain */
     const throwBlades = e.throwBlades;
     e.throwBlades = function (...a) { S.chain = 0; return throwBlades.apply(this, a); };
