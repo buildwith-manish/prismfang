@@ -130,7 +130,9 @@
     const sdk = window.PokiSDK; // missing when an ad blocker stops the script
     if (!sdk) return;
     const ready = Promise.resolve(sdk.init()).catch(() => {});
-    addEventListener('load', () => ready.then(() => sdk.gameLoadingFinished()));
+    const loaded = () => ready.then(() => sdk.gameLoadingFinished());
+    // the game starts after the page's load event has already fired, so don't wait for it
+    document.readyState === 'complete' ? loaded() : addEventListener('load', loaded);
     const start = e.startRun, pause = e.setPaused;
     let busy = false;
     e.startRun = function (mode) {

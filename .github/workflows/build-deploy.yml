@@ -74,11 +74,33 @@ jobs:
           name: prismfang-web-portals
           path: portal/web
 
-      - name: Smoke test (blocks the deploy on failure)
+      - name: Cache Chromium for the smoke test
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.55.0-chromium
+
+      - name: Install Playwright
         run: |
           pip install playwright==1.55.0
-          python -m playwright install --with-deps chromium
-          python tests/smoke.py dist
+          if [ "${{ steps.chromium.outputs.cache-hit }}" = "true" ]; then
+            python -m playwright install-deps chromium
+          else
+            python -m playwright install --with-deps chromium
+          fi
+
+      # Opens the plain site and both portal builds (Poki with a mock SDK), plays for a while
+      # and fails on page errors, a frozen or blank game, or missing files. Blocks the deploy.
+      - name: Smoke test (blocks the deploy on failure)
+        run: python tests/smoke.py dist portal/poki portal/web
+
+      - name: Upload smoke test screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-failure
+          path: tests/out
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
