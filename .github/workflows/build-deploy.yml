@@ -95,6 +95,11 @@ jobs:
       - name: Smoke test (blocks the deploy on failure)
         run: python tests/smoke.py dist portal/poki portal/web
 
+      # Throws real blades and compares them with the dotted aim line: the preview
+      # must not lie (it shares pfHit and the reflection maths with stepBlade).
+      - name: Aim line test (blocks the deploy on failure)
+        run: python tests/aim.py dist portal/poki
+
       - name: Upload smoke test screenshots and logs
         if: failure()
         uses: actions/upload-artifact@v4
