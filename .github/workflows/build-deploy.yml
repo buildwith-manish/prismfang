@@ -96,6 +96,10 @@ jobs:
             python -m playwright install --with-deps chromium || python -m playwright install chromium
           fi
 
+      # Fails in a second if the bundled module has a syntax error, before the browser tests.
+      - name: Syntax check (blocks the deploy on failure)
+        run: python tests/syntax.py dist portal/poki portal/web
+
       # Opens the plain site and both portal builds (Poki with a mock SDK), plays for a while
       # and fails on page errors, a frozen or blank game, or missing files. Blocks the deploy.
       - name: Smoke test (blocks the deploy on failure)

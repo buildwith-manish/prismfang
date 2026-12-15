@@ -71,7 +71,10 @@ def add_music(outdir, manifest):
     if src.lower().endswith(".ogg"):
         shutil.copyfile(src, ogg)                       # bit-exact, loop seam untouched
         files.append("music.ogg")
-        if have_ffmpeg:
+        # Off by default: the fallback doubles the music payload (~730 KB) for browsers
+        # that cannot decode Vorbis, which in 2026 means almost none. Set PF_MUSIC_MP3=1
+        # (repo variable MUSIC_MP3) if you want it anyway.
+        if have_ffmpeg and os.environ.get("PF_MUSIC_MP3") == "1":
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-ac", "2",
                             "-c:a", "libmp3lame", "-b:a", "112k", mp3], check=False)
             if os.path.exists(mp3):
