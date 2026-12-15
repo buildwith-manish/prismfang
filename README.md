@@ -66,6 +66,7 @@ If the host does not support range requests the script falls back to downloading
 ```
 game/index.html            built game
 game/addon.js              portal mode, challenge, clip, playtest log
+game/feel.js               game feel: hit freeze, shake, flashes, break pop, pitch ladder
 audio/picks.json           sound name -> exact Sonniss files
 scripts/fetch_audio.py     range-reads and converts chosen SFX
 scripts/build_portal.py    Poki and generic portal builds
