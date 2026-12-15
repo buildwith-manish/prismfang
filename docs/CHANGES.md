@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- One new idea per level, taught safely first (level mode): wave 2 of levels 3, 4, 6 and 7 is a calm wave that holds a single new mechanic, alone among easy tiles, with a one-line banner naming it. Level 3 teaches the mirror prism (2 HP, so your blade bounces off it once and you see the dotted line bend), level 4 the sealed prism (1 HP, only a recalled blade breaks it), level 6 the magnet prism and level 7 the armored prism. Random specials are suppressed on that wave so the new idea is the only thing to look at; from then on it joins the normal mix. Armored tiles no longer appear before level 7, and every other special keeps its old schedule. Long banners (this one and the older BLADE/SEALED/MAGNET/SHIELD lines) now shrink to fit the screen instead of running off both edges.
 - Game feel (new `game/feel.js`, hooked from `addon.js`; wraps engine methods, so physics, scoring and levels are unchanged; reduce-motion turns off freeze and shake):
   - Hit impact: every tile that loses HP freezes the game for 30-42 ms (46-60 ms on a break; the freeze deepens with the chain and never fires back to back), shakes the screen (grows with chain, and with combo on breaks), flashes the tile and sprays shards away from the face that was struck.
   - Break pop: a bright pop flash in the tile's colour, an expanding ring (plus a gold ring from combo 4) and a score float that punches in and grows with the combo (20 to 38 px). The engine's plain `+N` float is replaced; other floats (gems, CHAIN, RECALL) are untouched.
