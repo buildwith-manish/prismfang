@@ -27,6 +27,7 @@
 
   /* ---- boss rule built on the signature move ---- */
   function hook(e) {
+    window.PF_feel?.(e); // game feel: hit freeze, shake, flashes, shards, sound ladder
     lesson(e);
     if (PORTAL === 'poki') poki(e);
     const detonate = e.detonate;

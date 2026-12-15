@@ -1,0 +1,120 @@
+/* Prismfang game feel (v2.3). Plain script, loaded before the game bundle; addon.js calls
+   window.PF_feel(engine) from the same __pf hook. Everything here wraps engine methods, so
+   gameplay, physics and scoring are untouched: this only adds freeze, shake, flashes, particles
+   and sound. Honours the engine's reduce-motion setting. */
+(() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const MAX_FX = 40;            // hard cap on live effects (cheap phones)
+
+  window.PF_feel = function feel(e) {
+    const S = { chain: 0, lastHit: 0, lastFreeze: 0 };
+    const fx = [];              // { k:'flash', x, y, r, life, max, hue, a }
+    const calm = () => !!e.reduceMotion;
+    const lite = () => e.particleCap < 420; // the engine lowers this when frames drop
+    const hueRgb = (h) => {     // hsl(h,95%,70%) -> "r,g,b" for glows and the engine's rings
+      const f = (n) => { const k = (n + h / 30) % 12; return 0.7 - 0.285 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+      return [f(0), f(8), f(4)].map((v) => Math.round(clamp(v, 0, 1) * 255)).join(',');
+    };
+
+    /* ---- glow sprites, cached per hue bucket ---- */
+    const glows = new Map();
+    const glow = (hue) => {
+      const key = hue == null ? -1 : Math.round(hue / 12);
+      let c = glows.get(key);
+      if (c) return c;
+      c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      const col = hue == null ? '255,255,255' : hueRgb(key * 12);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.25, `rgba(${col},0.75)`);
+      gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      glows.set(key, c);
+      return c;
+    };
+
+    const add = (o) => { if (fx.length < MAX_FX) fx.push({ ...o, max: o.life }); };
+
+    /* ---- impact: runs once for every tile that really lost HP ---- */
+    const impact = (t, x, y, broke) => {
+      const t0 = performance.now();
+      if (t0 - S.lastHit > 1800) S.chain = 0;       // a quiet moment ends the chain
+      S.lastHit = t0;
+      const n = S.chain;                            // hits so far in this chain
+      const k = clamp(n / 10, 0, 1);
+      const big = t.kind === 'boss' || t.kind === 'devourer';
+
+      if (!calm()) {
+        // freeze: 30-42 ms for a hit, 46-60 ms for a break; never back to back
+        const ms = broke ? 46 + 14 * k : 30 + 12 * k;
+        if (t0 - S.lastFreeze > (broke ? 70 : 110)) {
+          e.hitstop = Math.max(e.hitstop || 0, ms / 1000);
+          S.lastFreeze = t0;
+        }
+        // shake grows with the chain (the engine multiplies it by 8 px)
+        const sh = broke ? 0.2 + 0.03 * Math.min(e.combo || 0, 10) : 0.09 + 0.022 * Math.min(n, 10);
+        e.shake = Math.max(e.shake || 0, Math.min(0.55, sh));
+      }
+
+      // flash on the tile, brighter deeper into a chain
+      add({ k: 'flash', x: t.x, y: t.y, r: (big ? 56 : 30) * (1 + 0.5 * k), life: 0.16, hue: null, a: 0.75 + 0.25 * k });
+
+      // shards fly away from the hit point, along the face the blade struck
+      const shy = lite() ? 0.5 : 1;
+      const cnt = Math.round((3 + Math.min(n, 5)) * shy * (big ? 1.5 : 1));
+      const dir = Math.atan2(y - t.y, x - t.x);
+      const hue = e.hueOf ? e.hueOf(t) : 200;
+      for (let i = 0; i < cnt && e.shards.length < 240; i++) {
+        const a = dir + rnd(-0.85, 0.85), v = rnd(150, 320 + 20 * n), life = rnd(0.35, 0.7);
+        e.shards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, rot: rnd(0, 6.3), vr: rnd(-12, 12),
+          size: rnd(3, 5.4), life, max: life, hue });
+      }
+      e.burst(x, y, '#ffffff', Math.round(4 * shy), 170 + 12 * n, 2);
+
+      S.chain++;
+    };
+
+    const hitPrism = e.hitPrism;
+    e.hitPrism = function (t, x, y, dmg) {
+      const hp0 = t.hp;
+      const r = hitPrism.call(this, t, x, y, dmg);
+      if (hp0 > 0 && t.hp < hp0) impact(t, x, y, t.hp <= 0);
+      return r;
+    };
+
+    /* a new throw or a lost combo starts a fresh chain */
+    const throwBlades = e.throwBlades;
+    e.throwBlades = function (...a) { S.chain = 0; return throwBlades.apply(this, a); };
+    const breakCombo = e.breakCombo;
+    e.breakCombo = function (...a) { S.chain = 0; return breakCombo.apply(this, a); };
+    const startRun = e.startRun;
+    e.startRun = function (...a) { fx.length = 0; S.chain = 0; return startRun.apply(this, a); };
+
+    /* ---- step and draw the effects (inside the engine's shaken canvas) ---- */
+    const update = e.update;
+    e.update = function (dt) {
+      const r = update.call(this, dt);
+      for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
+      return r;
+    };
+
+    const drawRings = e.drawRings;
+    e.drawRings = function (c) {
+      drawRings.call(this, c);
+      if (!fx.length) return;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const f of fx) {
+        const p = 1 - f.life / f.max;               // 0 -> 1
+        if (f.k === 'flash') {
+          const r = f.r * (0.7 + 0.5 * p);
+          c.globalAlpha = f.a * (1 - p) * (1 - p);
+          c.drawImage(glow(f.hue), f.x - r, f.y - r, r * 2, r * 2);
+        }
+      }
+      c.restore();
+    };
+
+    e.PF_feel = { state: S, fx, add, glow, hueRgb, clamp, rnd, calm, lite }; // for later steps, #debug and tests
+  };
+})();
