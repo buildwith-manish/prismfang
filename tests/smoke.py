@@ -5,7 +5,7 @@ CI runs it on dist, portal/poki and portal/web. A folder whose index.html loads 
 SDK also gets the Poki checks (with a mock SDK, so the test never touches the network).
 On failure a screenshot and the browser log go to tests/out/ for the workflow to upload.
 """
-import functools, http.server, json, pathlib, re, sys, threading
+import functools, http.server, json, pathlib, re, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 OUT = pathlib.Path(__file__).parent / "out"
@@ -87,6 +87,21 @@ def run(folder):
     return problems
 
 
+def colours(page, timeout=4000):
+    """Distinct colours on the canvas, waiting for the first painted frame.
+
+    A slow CI runner can answer `phase === 'ready'` before requestAnimationFrame has
+    drawn anything, which used to fail the blank-screen check with a game that was
+    perfectly fine (seen on ubuntu-24.04 runners, 2026-12-15).
+    """
+    deadline = time.time() + timeout / 1000
+    while True:
+        n = page.evaluate(COLOURS)
+        if n >= 8 or time.time() > deadline:
+            return n
+        page.wait_for_timeout(100)
+
+
 STATE = "({phase: __pf.phase, score: __pf.score, round: __pf.round, lives: __pf.lives, hand: __pf.hand, level: __pf.level})"
 # distinct colours in a sample of the canvas: a blank or black screen has almost none
 COLOURS = """() => { const c = document.querySelector('canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -99,7 +114,7 @@ def play(page, base, poki, problems):
     s = page.evaluate(STATE)
     if not (s["hand"] >= 1 and isinstance(s["lives"], int) and 1 <= s["lives"] <= 9):
         problems.append(f"bad start state: {s}")
-    if page.evaluate(COLOURS) < 8:
+    if colours(page) < 8:
         problems.append("the canvas looks blank at the start")
 
     page.mouse.click(210, 650)
@@ -122,7 +137,7 @@ def play(page, base, poki, problems):
         problems.append(f"the game looks frozen: {seen[-1]} for the last {len(seen) - 4} checks")
     if last["round"] < 2:
         problems.append(f"no progress in 20 seconds of play: {last}")
-    if page.evaluate(COLOURS) < 8:
+    if colours(page) < 8:
         problems.append("the canvas looks blank at the end")
     if poki: poki_checks(page, problems)
     elif page.evaluate("typeof window.PokiSDK") != "undefined":
