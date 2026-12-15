@@ -1,5 +1,8 @@
 # Changes
 
+## Unreleased
+- Devourer (level 5 boss) redraw: eyes follow your cradle and change with the jaw (narrow on telegraph, red when open), horned layered body with highlight, idle breathing and orbiting shards, squash on hit, cracks at 66% and 33% HP, HP bar, drop-in entrance with ring and shake, bigger death flash and hitstop. Reduce-motion turns off the movement. Hitbox and gameplay are unchanged.
+
 ## 2.2.0
 - Added the free **Living blade** cosmetic inspired by the supplied four-form prototype; it is the default for new saves and is unlocked in existing saves while preserving any explicitly equipped blade.
 - Held blades fold into a compact crystal; outgoing blades open into curved fangs; returning blades flip into hooks; marked-target returns use two extended hunting fangs.
